@@ -1,8 +1,7 @@
 {
   "name": "dellivery-relay",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Multilingual NDR rescue desk for Dellivery",
   "scripts": {
     "test": "node --test",
     "build": "vite build",
@@ -10,11 +9,11 @@
     "eval": "node scripts/eval.js",
     "poll": "node --env-file=.env.local scripts/poll.js",
     "seed": "node --env-file=.env.local scripts/demo.js",
-    "train": "node scripts/train.js"
+    "train": "node scripts/train.js",
+    "format": "prettier --write api lib src scripts test vite.config.js",
+    "verify": "npm test && npm run build",
+    "smoke": "node scripts/smoke.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

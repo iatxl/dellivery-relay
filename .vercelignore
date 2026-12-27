@@ -1,7 +1,8 @@
-.private
+.private/
 .env*
-node_modules
-dist
-.vercel
-.hallmark
+node_modules/
+dist/
+.vercel/
+.hallmark/
+DESIGN-IS-*/
 *.log
