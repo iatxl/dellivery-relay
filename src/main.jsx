@@ -49,6 +49,9 @@ import {
 } from "./shared";
 import Chat, { Customer } from "./chat";
 import "./style.css";
+import "./interaction.css";
+import { Rail, Figure, Switch } from "./motion";
+import { Analytics, Settings } from "./pages";
 
 function Scene() {
   const el = useRef();
@@ -81,14 +84,16 @@ function Nav({ q, go, add, online }) {
           <Mark />
           Relay
         </a>
-        <nav>
+        <Rail as="nav" label="Main navigation">
           {pages.map(([p, t, Icon]) => (
             <button
               key={p}
+              aria-current={(q.view || "") === p ? "page" : undefined}
               className={(q.view || "") === p ? "sel" : ""}
               onClick={() =>
                 go({
                   view: p,
+                  source: "",
                   awb: "",
                   tab: "",
                   filter: "",
@@ -104,7 +109,7 @@ function Nav({ q, go, add, online }) {
               {t}
             </button>
           ))}
-        </nav>
+        </Rail>
         <div className="right flex">
           <span className={"online " + (!online ? "offline" : "")}>
             <i />
@@ -118,7 +123,7 @@ function Nav({ q, go, add, online }) {
             className="profile"
             title="Operations settings"
             aria-label="Operations settings"
-            onClick={() => go({ view: "settings" })}
+            onClick={() => go({ view: "settings", awb: "", tab: "" })}
           >
             OP
           </button>
@@ -154,7 +159,9 @@ function Hero({ list, loading }) {
                 <Icon />
                 {key}
               </span>
-              <strong>{loading ? "—" : val}</strong>
+              <strong>
+                <Figure value={loading ? "—" : val} />
+              </strong>
             </div>
           ))}
         </div>
@@ -163,6 +170,7 @@ function Hero({ list, loading }) {
   );
 }
 const empty = {
+  source: "",
   term: "",
   reason: "",
   brand: "",
@@ -170,8 +178,21 @@ const empty = {
   filter: "",
   page: "",
 };
-function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
-  const [filters, toggle] = useState(false);
+function Queue({
+  q,
+  go,
+  list,
+  chat,
+  select,
+  busy,
+  sync,
+  loading,
+  brands,
+  onVisible,
+}) {
+  const [filters, toggle] = useState(
+    !!(q.lang || q.brand || q.reason || q.source),
+  );
   const [perPage, size] = useState(6);
   const box = useRef(null);
   useEffect(() => {
@@ -207,6 +228,7 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
             opted_out: "closed",
           }[c.status] || "open";
         return (
+          (!q.source || !c.demo) &&
           (!q.filter || stage === q.filter) &&
           (!q.lang || q.lang === c.lang) &&
           (!q.brand || q.brand === c.brand) &&
@@ -224,9 +246,13 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
     page = Math.min(max, Math.max(1, parseInt(q.page) || 1));
   const start = (page - 1) * perPage;
   const rows = filtered.slice(start, start + perPage);
-  const active = q.reason || q.brand || q.lang;
+  const active = q.reason || q.brand || q.lang || q.source;
+  const first = rows[0]?.awb;
+  useEffect(() => {
+    if (!loading) onVisible(first || null);
+  }, [first, loading, onVisible]);
   function filter(data, replace = false) {
-    go({ ...data, page: "" }, replace);
+    go({ ...data, page: "", awb: "", tab: "" }, replace);
   }
   return (
     <section className="panel queue">
@@ -284,12 +310,17 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
             items={{ "": "Languages", ...langs }}
             onChange={(v) => filter({ lang: v })}
           />
+          {q.source && (
+            <button className="link" onClick={() => filter({ source: "" })}>
+              Exclude replays ×
+            </button>
+          )}
           <button className="link" onClick={() => filter(empty)}>
             Clear
           </button>
         </div>
       )}
-      <div className="tabs qtabs">
+      <Rail className="tabs qtabs" label="Filter by status">
         {[
           ["", "All"],
           ["open", "In progress"],
@@ -299,6 +330,7 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
         ].map(([v, t]) => (
           <button
             key={t}
+            aria-pressed={(q.filter || "") === v}
             className={(q.filter || "") === v ? "sel" : ""}
             onClick={() => filter({ filter: v })}
           >
@@ -306,7 +338,7 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
             {v === "human" && <span>{human}</span>}
           </button>
         ))}
-      </div>
+      </Rail>
       <div className="rows scroll" ref={box}>
         <div className="row headings">
           <span>Customer / AWB</span>
@@ -328,12 +360,14 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
             </button>
           </div>
         ) : (
-          rows.map((c) => (
+          rows.map((c, i) => (
             <button
               className={
                 "row shipment " + (chat?.awb === c.awb ? "selected" : "")
               }
               key={c.awb}
+              style={{ "--index": i }}
+              aria-pressed={chat?.awb === c.awb}
               onClick={() => select(c.awb)}
             >
               <span className="person flex">
@@ -365,7 +399,7 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
             className="icon"
             disabled={page <= 1}
             aria-label="Previous page"
-            onClick={() => go({ page: page - 1 })}
+            onClick={() => go({ awb: "", tab: "", page: page - 1 })}
           >
             <ChevronLeft />
           </button>
@@ -374,7 +408,7 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
             className="icon"
             aria-label="Next page"
             disabled={page >= max}
-            onClick={() => go({ page: page + 1 })}
+            onClick={() => go({ awb: "", tab: "", page: page + 1 })}
           >
             <ChevronRight />
           </button>
@@ -384,6 +418,7 @@ function Queue({ q, go, list, chat, select, busy, sync, loading, brands }) {
   );
 }
 function Simulate({ done, close }) {
+  const [voice, setVoice] = useState(false);
   const [reason, set] = useState(Object.keys(reasons)[0]),
     [lang, choose] = useState("en"),
     [busy, wait] = useState(false),
@@ -392,7 +427,7 @@ function Simulate({ done, close }) {
     wait(true);
     error("");
     try {
-      done(await api("simulate", { reason, lang }));
+      done(await api("simulate", { reason, lang, voice }));
     } catch (e) {
       error(e.message);
     } finally {
@@ -400,240 +435,51 @@ function Simulate({ done, close }) {
     }
   }
   return (
-    <Dialog title="New simulation" close={close}>
+    <Dialog title="New simulation" close={close} locked={busy}>
       <p>
         Create a shipment in the Dellivery sandbox and chat as the customer. Use
         sample details only.
       </p>
       <strong>Delivery issue</strong>
-      <div className="options">
+      <div className="options simOptions">
         {Object.entries(reasons).map(([k, v]) => (
           <button
             className={k === reason ? "on" : ""}
             key={k}
+            disabled={busy}
+            aria-pressed={k === reason}
             onClick={() => set(k)}
           >
-            {v}
-            {k === reason && <Check size={15} />}
+            <span>{v}</span>
+            <i>{k === reason && <Check size={13} />}</i>
           </button>
         ))}
       </div>
       <strong>Customer language</strong>
       <Select
         label="Customer language"
+        disabled={busy}
         value={lang}
         items={langs}
         onChange={choose}
       />
+      <div className="voiceOption">
+        <Switch
+          text="In-app voice reminder"
+          active={voice}
+          onChange={setVoice}
+          disabled={busy}
+        />
+        <small>
+          Try a call after 20 seconds without a reply. No phone number needed.
+        </small>
+      </div>
       <ErrorNote text={err} />
       <button className="btn accent" disabled={busy} onClick={start}>
         {busy ? <Busy /> : <MessagesSquare />}
         {busy ? "Creating shipment…" : "Start conversation"}
       </button>
     </Dialog>
-  );
-}
-function Analytics({ list, go }) {
-  const s = stats(list);
-  const [cost, edit] = useState("0.05");
-  return (
-    <div className="subpage">
-      <h1>Analytics</h1>
-      <p>
-        Dellivery sandbox including pilot replays. Delivery outcomes require
-        courier follow-up.
-      </p>
-      <div className="split">
-        <div className="panel article">
-          <h2>Resolution mix</h2>
-          <div className="big">{s.rate}</div>
-          <p>
-            {s.saved} rescues in {s.resolved} confirmed resolutions
-          </p>
-          {Object.entries(outcomes).map(([k, v]) => {
-            const n = list.filter((c) => c.outcome === k).length;
-            return (
-              <div key={k} className="measure">
-                <div className="flex spread">
-                  {v}
-                  <b>{n}</b>
-                </div>
-                <progress max={Math.max(s.resolved, n, 1)} value={n} />
-              </div>
-            );
-          })}
-          <button
-            className="btn"
-            onClick={() =>
-              go({ ...empty, view: "inbox", filter: "rescued", awb: "" })
-            }
-          >
-            See rescued shipments
-            <ArrowRight />
-          </button>
-        </div>
-        <div className="panel article">
-          <h2>Cost per rescue</h2>
-          <div className="big">
-            {s.saved
-              ? "₹" + ((Math.max(+cost, 0) * s.sent) / s.saved).toFixed(2)
-              : "—"}
-          </div>
-          <p>
-            Modelled from {fmt(s.sent)} outbound messages. Enter your blended
-            rate to estimate spend.
-          </p>
-          <label className="control">
-            Cost per outbound message (₹)
-            <input
-              value={cost}
-              type="number"
-              step=".01"
-              min="0"
-              onChange={(e) => edit(e.target.value)}
-            />
-          </label>
-          <dl>
-            {[
-              ["Contacted", fmt(s.contacted)],
-              [
-                "Customers who replied",
-                fmt(list.filter((c) => c.replied).length),
-              ],
-              ["Median resolution", s.median],
-              [
-                "Estimated messaging cost",
-                "₹" + (s.sent * Math.max(+cost, 0)).toFixed(2),
-              ],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>
-            Web chat has no carrier fee. The input is an assumption. Excludes
-            hosting and operator time. Rescues count accepted address, payment
-            and slot changes.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-const standard = {
-  languages: Object.keys(langs),
-  tone: "friendly",
-  actions: ["reattempt", "address_update", "prepaid", "rto"],
-};
-function Settings({ brands }) {
-  const [all, setAll] = useState(null),
-    [brand, choose] = useState(""),
-    [draft, edit] = useState(standard),
-    [err, error] = useState(""),
-    [busy, wait] = useState(false),
-    [saved, ok] = useState(false);
-  const key = brand || Object.keys(brands)[0];
-  async function load() {
-    try {
-      error("");
-      setAll(await api("brands"));
-    } catch (e) {
-      error(e.message);
-    }
-  }
-  useEffect(() => {
-    load();
-  }, []);
-  useEffect(() => {
-    edit(all?.[key] || standard);
-  }, [all, key]);
-  function modify(k, v) {
-    edit({ ...draft, [k]: v });
-    ok(false);
-  }
-  async function save() {
-    wait(true);
-    error("");
-    try {
-      setAll(await api("brands", { brand: key, ...draft }));
-      ok(true);
-    } catch (e) {
-      error(e.message);
-    } finally {
-      wait(false);
-    }
-  }
-  return (
-    <div className="subpage">
-      <h1>Settings</h1>
-      <p>
-        Brand rules apply to the shared pilot. Unsupported actions and languages
-        go to the delivery desk.
-      </p>
-      <div className="panel article">
-        <h2>Brand preferences</h2>
-        <ErrorNote text={err} retry={load} />
-        {!all || !key ? (
-          <Busy />
-        ) : (
-          <>
-            <div className="fields">
-              <div>
-                Brand
-                <Select
-                  label="Brand"
-                  value={key}
-                  items={brands}
-                  onChange={(v) => {
-                    choose(v);
-                    ok(false);
-                  }}
-                />
-              </div>
-              <div>
-                Opening tone
-                <Select
-                  label="Opening tone"
-                  value={draft.tone}
-                  onChange={(v) => modify("tone", v)}
-                  items={{ friendly: "Friendly", brief: "Brief" }}
-                />
-              </div>
-            </div>
-            {["actions", "languages"].map((k) => (
-              <fieldset key={k}>
-                <legend>
-                  {k === "actions" ? "Allowed actions" : "Languages"}
-                </legend>
-                {standard[k].map((x) => (
-                  <label key={x}>
-                    <input
-                      type="checkbox"
-                      checked={draft[k].includes(x)}
-                      onChange={(e) =>
-                        modify(
-                          k,
-                          e.target.checked
-                            ? [...draft[k], x]
-                            : draft[k].filter((y) => y !== x),
-                        )
-                      }
-                    />
-                    {langs[x] || outcomes[x]}
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-            <button className="btn accent" disabled={busy} onClick={save}>
-              {busy ? <Busy /> : <Check />}
-              {saved ? "Saved" : "Save preferences"}
-            </button>
-          </>
-        )}
-      </div>
-    </div>
   );
 }
 function Desk() {
@@ -658,17 +504,23 @@ function Desk() {
   const brands = Object.fromEntries(
     [...new Set(list.map((x) => x.brand))].sort().map((x) => [x, x]),
   );
-  const target = q.awb;
+  const [visible, onVisible] = useState(undefined);
+  const queueView = !q.view || q.view === "inbox";
+  const target = queueView ? q.awb || visible : undefined;
   async function refresh() {
     const version = ++ref.current;
     try {
-      const [data, selected] = await Promise.all([
-        api("desk"),
-        target ? api("chat/" + encodeURIComponent(target)) : null,
-      ]);
+      const data = await api(
+        target ? "desk/" + encodeURIComponent(target) : "desk",
+      );
       if (version !== ref.current) return;
       setList(data.list);
-      const c = selected || data.focus;
+      if (target && data.focus?.awb !== target) {
+        go({ awb: "", tab: "" }, true);
+        say("Shipment no longer available");
+        return;
+      }
+      const c = target === null ? null : data.focus;
       setChat((old) =>
         old?.awb === c?.awb && old?.updated > c?.updated ? old : c,
       );
@@ -680,17 +532,27 @@ function Desk() {
     }
   }
   useEffect(() => {
-    refresh();
+    if (target === null) setChat(null);
+    else if (!list.length || (target && target !== chat?.awb)) refresh();
     const timer = setInterval(() => {
       if (!document.hidden) refresh();
     }, 15000);
     const focus = () => refresh();
     window.addEventListener("focus", focus);
     return () => {
+      ref.current++;
       clearInterval(timer);
       window.removeEventListener("focus", focus);
     };
   }, [target]);
+  useEffect(() => {
+    if (!chat?.voice || chat.status !== "waiting" || chat.reminder) return;
+    const id = setTimeout(
+      () => refresh(),
+      Math.max(100, chat.started + 20500 - Date.now()),
+    );
+    return () => clearTimeout(id);
+  }, [target, chat?.awb, chat?.status, chat?.reminder]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => say(""), 3500);
@@ -722,33 +584,44 @@ function Desk() {
       ...rows.filter((r) => r.awb !== c.awb),
     ]);
     if (newChat) go({ ...empty, view: "", awb: c.awb, tab: "" });
-    else if (!target) go({ awb: c.awb }, true);
+    else if (!q.awb) go({ awb: c.awb }, true);
   }
   return (
     <>
       <Nav q={q} go={go} add={() => show(true)} online={!loading && !err} />
       <main
+        key={q.view || "overview"}
         className={
-          "wrap main " + (q.view || "overview") + (target ? " detail" : "")
+          "wrap main " +
+          (q.view || "overview") +
+          (q.awb && queueView ? " detail" : "")
         }
       >
-        <ErrorNote
-          text={err}
-          retry={() => (target ? go({ awb: "" }) : refresh())}
-        />
+        <ErrorNote text={err} retry={refresh} />
         {q.view === "settings" ? (
-          <Settings brands={brands} />
+          <Settings brands={brands} loading={loading} />
         ) : q.view === "analytics" ? (
-          <Analytics list={list} go={go} />
+          <Analytics list={list} go={go} brands={brands} loading={loading} />
         ) : (
           <>
             {!q.view && <Hero list={list} go={go} loading={loading} />}
+            {q.view === "inbox" && (
+              <div className="inboxTitle">
+                <h1>Conversations</h1>
+                <span>
+                  <Headphones size={16} />
+                  {fmt(list.filter((c) => c.status === "human").length)} need an
+                  operator
+                </span>
+              </div>
+            )}
             <div className="workspace">
               <Queue
                 q={q}
                 go={go}
                 list={list}
                 chat={chat}
+                onVisible={onVisible}
                 select={(awb) => go({ awb, tab: "" })}
                 busy={busy}
                 sync={sync}
@@ -758,6 +631,8 @@ function Desk() {
               <Chat
                 key={target || chat?.awb}
                 c={chat}
+                failure={err}
+                retry={refresh}
                 loading={loading || (!!target && target !== chat?.awb)}
                 onChange={changed}
                 tab={q.tab || "chat"}
@@ -794,3 +669,4 @@ const customer = new URLSearchParams(location.search).get("customer");
 createRoot(document.getElementById("root")).render(
   customer ? <Customer awb={customer} /> : <Desk />,
 );
+import "./channel.css";

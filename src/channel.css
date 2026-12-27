@@ -1,0 +1,220 @@
+.voiceOption {
+  border-block: 1px solid var(--line);
+  padding-block: var(--space-xs) var(--space-sm);
+}
+.voiceOption .switchLine {
+  font-weight: 570;
+  color: var(--ink);
+}
+.callNotice,
+.voice,
+.voiceLabel,
+.voiceBtns,
+.wave,
+.voiceGlyph,
+.voiceBtns button {
+  display: flex;
+  align-items: center;
+}
+.callNotice,
+.voice {
+  font-size: 12px;
+  padding: var(--space-sm) var(--space-md);
+  color: var(--low);
+  gap: var(--space-xs);
+  border-top: 1px solid var(--line);
+  animation: liftIn 0.3s var(--move);
+}
+.voice {
+  display: block;
+  background: var(--greenPane);
+  color: var(--ink);
+}
+.voiceLabel,
+.voiceBtns {
+  gap: var(--space-sm);
+}
+.voiceLabel b {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.voiceLabel small {
+  color: var(--low);
+  margin-top: var(--space-2xs);
+}
+.voiceBtns button,
+.voiceGlyph {
+  width: 36px;
+  height: 36px;
+  border-radius: 100%;
+  justify-content: center;
+}
+.voiceGlyph {
+  color: var(--green);
+  background: var(--chat);
+}
+.voiceGlyph.ringing {
+  animation: ringing 1.75s ease infinite;
+}
+.voiceBtns button:hover {
+  transform: scale(1.06);
+}
+.pick {
+  background: var(--green);
+  color: var(--deep);
+}
+.hang {
+  background: var(--redPane);
+  color: var(--red);
+}
+.wave {
+  gap: 3px;
+  justify-content: center;
+  height: 28px;
+  margin-top: var(--space-xs);
+}
+.wave i {
+  height: 18px;
+  width: 2px;
+  animation: signal 0.6s ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+  background: var(--green);
+  border-radius: 5px;
+}
+@keyframes ringing {
+  0%,
+  40%,
+  100% {
+    transform: rotate(0);
+  }
+  8%,
+  24% {
+    transform: rotate(-12deg);
+  }
+  16%,
+  32% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes signal {
+  from {
+    transform: scaleY(0.18);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.dateChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+.dateBtn {
+  border: 1px solid var(--edge);
+  padding: var(--space-sm) var(--space-xs);
+  border-radius: 10px;
+  color: var(--low);
+  font-size: 12px;
+}
+.dateBtn strong {
+  display: block;
+  font-size: 15px;
+  margin-top: var(--space-2xs);
+}
+.dateBtn:hover {
+  background: var(--hover);
+}
+.dateBtn[aria-pressed="true"] {
+  background: var(--select);
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.slotList {
+  display: grid;
+  gap: var(--space-xs);
+}
+.slotList button {
+  height: 43px;
+  justify-content: flex-start;
+}
+.slotList button:hover {
+  color: var(--amber);
+}
+.quick > button svg {
+  width: 14px;
+  height: 14px;
+}
+.quick:has(> dialog) dialog {
+  display: none;
+}
+.quick:has(> dialog) dialog[open] {
+  display: block;
+}
+.quick dialog .modal {
+  align-items: stretch;
+  text-align: left;
+  color: var(--ink);
+}
+.quick dialog h2 {
+  font-size: 18px;
+}
+.quick dialog button.dateBtn {
+  height: auto;
+  padding: var(--space-sm) var(--space-xs);
+}
+.quick dialog button[aria-pressed="true"] {
+  background: var(--select);
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.quick dialog .icon {
+  height: 34px;
+}
+.quick dialog .slotList button {
+  height: 43px;
+}
+.customer .quick {
+  justify-content: flex-end;
+}
+.customer .quick > button {
+  height: 34px;
+  border-radius: 20px;
+  padding-inline: var(--space-md);
+  color: var(--green);
+}
+.customer .quick > button:hover {
+  border-color: var(--green);
+}
+.customer .send:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+@media (max-width: 500px) {
+  .voiceBtns,
+  .voiceLabel {
+    gap: var(--space-xs);
+  }
+  .voiceGlyph {
+    display: none;
+  }
+  .quick > span {
+    font-size: 11px;
+  }
+  .quick > button,
+  .quick > a {
+    font-size: 11px;
+    padding-inline: var(--space-xs);
+  }
+  .quick {
+    flex-wrap: wrap;
+  }
+  .quick > a svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voiceGlyph,
+  .wave i {
+    animation: none !important;
+  }
+}

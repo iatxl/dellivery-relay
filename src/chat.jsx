@@ -33,6 +33,10 @@ import {
   day,
 } from "./shared";
 
+import { Rail } from "./motion";
+import { Voice } from "./voice";
+import { Slots } from "./slots";
+import { pick } from "../lib/copy";
 function Timeline({ c }) {
   const [info, setInfo] = useState(),
     [err, setErr] = useState(""),
@@ -88,7 +92,7 @@ function Timeline({ c }) {
         ]
           .sort((a, b) => b.at - a.at)
           .map((x, i) => (
-            <li key={i}>
+            <li key={i} style={{ "--index": Math.min(i, 6) }}>
               <span>{x.label.replaceAll("_", " ")}</span>
               <small>
                 {day(x.at)}, {time(x.at)} IST
@@ -149,6 +153,7 @@ function Bubbles({ c, customer, sending }) {
 }
 function Shipment({ c, close }) {
   const [copied, set] = useState(false);
+  const [fallback, showLink] = useState(false);
   return (
     <Dialog title="Shipment details" close={close}>
       <dl>
@@ -172,15 +177,27 @@ function Shipment({ c, close }) {
       <button
         className="btn"
         onClick={async () => {
-          await navigator.clipboard.writeText(
-            location.origin + "/?customer=" + c.awb,
-          );
-          set(true);
+          try {
+            await navigator.clipboard.writeText(
+              location.origin + "/?customer=" + c.awb,
+            );
+            set(true);
+          } catch {
+            showLink(true);
+          }
         }}
       >
         {copied ? <Check /> : <Copy />}
         {copied ? "Copied" : "Copy customer link"}
       </button>
+      {fallback && (
+        <input
+          aria-label="Customer URL"
+          readOnly
+          onFocus={(e) => e.target.select()}
+          value={location.origin + "/?customer=" + c.awb}
+        />
+      )}
     </Dialog>
   );
 }
@@ -189,6 +206,8 @@ export default function Chat({
   onChange,
   customer = false,
   back,
+  failure,
+  retry,
   loading,
   tab = "chat",
   setTab,
@@ -197,6 +216,13 @@ export default function Chat({
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [details, show] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const human = c?.status === "human";
   const ops = human && !customer;
   async function action(path, message) {
@@ -205,6 +231,7 @@ export default function Chat({
     setError("");
     try {
       const chat = await api(path, { awb: c.awb, text: message });
+      if (!mounted.current) return;
       setText("");
       onChange(chat);
       setTab?.("chat");
@@ -217,8 +244,22 @@ export default function Chat({
   if (!c || loading)
     return (
       <div className="panel chat skeleton">
-        <Busy />
-        {!loading ? "Select a shipment" : "Loading conversation"}
+        {back && (
+          <button className="btn back" onClick={back}>
+            <ArrowLeft />
+            Back to queue
+          </button>
+        )}
+        {failure ? (
+          <ErrorNote text={failure} retry={retry} />
+        ) : loading ? (
+          <>
+            <Busy />
+            Loading conversation
+          </>
+        ) : (
+          "Select a shipment to read its conversation"
+        )}
       </div>
     );
   const close =
@@ -302,7 +343,7 @@ export default function Chat({
         )}
       </div>
       {!customer && (
-        <div className="tabs chatTabs">
+        <Rail className="tabs chatTabs" label="Shipment view">
           <button
             className={tab === "chat" ? "sel" : ""}
             onClick={() => setTab("chat")}
@@ -321,7 +362,7 @@ export default function Chat({
             <Languages size={15} />
             {langs[c.lang]}
           </span>
-        </div>
+        </Rail>
       )}
       {tab === "timeline" ? (
         <Timeline c={c} />
@@ -339,20 +380,23 @@ export default function Chat({
             customer={customer}
             sending={busy === "message" || busy === "operator"}
           />
+          {c.voice && <Voice c={c} customer={customer} onChange={onChange} />}
           <ErrorNote text={error} />
           {close ? (
-            <div className="end flex">
+            <div className="end flex" role="status">
               <ShieldCheck />
               {outcomes[c.outcome] || "Conversation closed"}
             </div>
           ) : (
             <div className="composer">
-              {!customer && !ops && (
+              {!human && (
                 <div className="quick">
-                  <span>
-                    <UserRound size={13} />
-                    Customer
-                  </span>
+                  {!customer && (
+                    <span>
+                      <UserRound size={13} />
+                      Customer
+                    </span>
+                  )}
                   {c.status === "confirming" && (
                     <>
                       <button
@@ -368,17 +412,33 @@ export default function Chat({
                         }
                         disabled={!!busy}
                       >
-                        Confirm
+                        {customer
+                          ? pick(c.lang, "Confirm", "Haan", "हाँ", "ஆம்")
+                          : "Confirm"}
                       </button>
                       <button
                         disabled={!!busy}
-                        onClick={() => action("message", "No")}
+                        onClick={() =>
+                          action(
+                            "message",
+                            pick(c.lang, "No", "Nahi", "नहीं", "இல்லை"),
+                          )
+                        }
                       >
-                        Change
+                        {customer
+                          ? pick(c.lang, "Change", "Badlein", "बदलें", "மாற்று")
+                          : "Change"}
                       </button>
                     </>
                   )}
                   {c.status !== "confirming" && (
+                    <Slots
+                      lang={c.lang}
+                      send={(text) => action("message", text)}
+                      disabled={!!busy}
+                    />
+                  )}
+                  {!customer && c.status !== "confirming" && (
                     <a
                       target="_blank"
                       rel="noreferrer"

@@ -6,13 +6,20 @@ Relay handles a failed delivery in English, Hindi, Hinglish or Tamil. The custom
 
 ![The Relay pilot console with its live queue and customer chat](docs/console.png)
 
+## What I built in three lines
+
+Relay helps customers reschedule failed deliveries, correct addresses or switch to prepaid in four languages through WhatsApp-style chat.<br>
+I built it with React, Three.js and a local AI classifier that confirms changes before updating Dellivery’s TMS, with retries designed to prevent duplicate bookings.<br>
+Next, I’d pilot it on WhatsApp and compare completed deliveries, returns and cost per rescue against manual calls.
+
 ## Try it in under a minute
 
 1. Open **New simulation**. Select Unreachable and English. This creates a new NDR on the hosted sandbox.
 2. Send “Tomorrow morning please”. If tomorrow is Sunday, use one of the valid dates in the reply. Try changing the slot to evening before confirming.
 3. Click **Confirm**. Open **Timeline** to read back the actual shipment from the TMS.
 4. For two screens, open another simulation and use the external-link icon next to **Take over**. Keep the customer tab open while an operator replies from the desk.
-5. Use **Analytics** to inspect the outcome mix and change the assumed messaging cost. Use **Settings** to change brand policies.
+5. Use **Analytics** to filter by brand, exclude scripted replays, inspect the outcome mix and change the assumed messaging cost. Use **Settings** to preview opening messages in all four languages before saving brand policies.
+6. Optionally enable **In-app voice reminder** in a new simulation. Open the customer link and wait 20 seconds without replying. Answer or decline the invitation. The customer can choose a valid slot in the date picker and confirm it in chat.
 
 This is a shared synthetic pilot. Use invented details only. The list began with 2,000 sandbox NDRs. Scripted conversations marked *Pilot replay* exercised the same agent and real sandbox writes. Subsequent simulations affect the counts. The initial responses in web chat do not send any WhatsApp messages or calls to real customers.
 
@@ -35,7 +42,8 @@ Operations           live queue, manual takeover, carrier timeline and analytics
 - **Agent.** A local nearest-centroid word classifier trained on the pack works alongside explicit multilingual patterns for slots, addresses, corrections, consent and high-risk intents. The model cannot author promises or directly invoke tools. The server enforces the brand policy and validates the date again on confirmation. A PIN is checked with the TMS before an address proposal. No remote LLM, raw prompts or third-party AI logs.
 - **Integration.** `lib/tms.js` follows `next_page`, reserves requests against a rolling 30-per-minute budget per key and respects Retry-After. The hosted functions share a durable budget. A retried POST uses the same Idempotency-Key derived from tenant, NDR, AWB and action. A lost success response cannot create a second instruction for the same action. A failed write never produces a success bubble.
 - **Persistence.** Private Vercel Blob stores gzip-compressed AES-256-GCM records with conditional writes. The desk and evaluator use separate records. The evaluator's key is encrypted at rest and stays on the server. Timeline entries contain labels and timestamps. The app does not log message bodies, customer contact details or credentials.
-- **Timing.** The visible console refreshes every 15 seconds. It asks for new events every five minutes using the first and last two pages. The refresh button polls immediately. A daily Vercel cron runs the same sweep when the app is idle. Each active desk or customer read checks for overdue reminders. At 30 minutes without a reply the desk sends one reminder, then after another 30 minutes of silence it flags the case for ops. Idle sweeps can run late. A production deployment needs a continuous worker and full feed reconciliation. Run `npm run poll` for a full backfill.
+- **Timing.** The visible console refreshes every 15 seconds and checks the first and last two feed pages every five minutes. The refresh button polls immediately. A daily Vercel cron reconciles those pages when idle. Run `npm run poll` to backfill the full feed. Continuous polling or webhooks with reconciliation would be needed for a guaranteed first-contact SLA.
+- **Reminders.** [Vercel Queues](https://vercel.com/docs/queues/quickstart) schedules a delayed follow-up without an open browser. The worker reads the latest state, sends one reminder after 30 minutes of silence and assigns the case to ops after a further 30 minutes. Chat reads and the daily sweep provide fallback checks. The optional voice simulation accelerates only the first silent wait to 20 seconds and uses the same reminder budget. An intervening customer reply cancels the voice invitation.
 - **UI.** React, Vite and a lazy-loaded Three.js orthographic street model. The vehicle, route and city are procedurally built in `src/route.js`. The still fallback comes from that scene. The interface respects reduced motion.
 
 ## Evaluation contract
@@ -58,7 +66,7 @@ Content-Type: application/json
 {"text":"कल शाम को भेज दीजिए"}
 ```
 
-The response is `{"messages":[{"text":"…"}]}` after the action finishes. Send `हाँ, सही है` to confirm. STOP acknowledges once. Further messages after opt-out return `{"messages":[]}`. The evaluator is request/response only. Timed outbound reminders are demonstrated in the web channel and deterministic harness.
+The response is `{"messages":[{"text":"…"}]}` after the action finishes. Send `हाँ, सही है` to confirm. STOP acknowledges once. Further messages after opt-out return `{"messages":[]}`. The hooks return replies to each request. Timed reminders are recorded separately by the worker. Open the web channel to see them arrive.
 
 ## Reproduce
 
@@ -80,7 +88,7 @@ npm run seed
 npm run dev
 ```
 
-Use `npx vercel link` to link a separate project, connect private storage, configure the environment variables above and run `npx vercel deploy --prod`. The function and cron are declared in `vercel.json`.
+Use `npx vercel link` to link a separate project, connect private storage, configure the environment variables above and run `npx vercel deploy --prod`. The API, queue consumer and cron are declared in `vercel.json`.
 
 ## Verification
 
@@ -115,4 +123,6 @@ To exercise the hosted contract, set `RELAY_URL` to the deployment origin and `S
 
 Contacted counts shipments with an outbound message. Resolved counts confirmed TMS rescues and returns. Rescue rate divides accepted re-attempts, address updates and payment-link requests by those resolutions. Median time runs from chat creation to resolution and includes fast scripted cases. Prepaid remains pending until payment. These are leading indicators. The analytics calculator includes only outbound messaging at an editable assumed rate. The web channel itself incurs no carrier fee.
 
-The public demo intentionally allows shared operator access to the synthetic desk. Before real use add authenticated operator roles, tenant-scoped customer links, a retention policy, audit access controls, per-shipment transactional storage, a durable dispatch queue, final delivery reconciliation and native-speaker QA. The demo does not place outbound voice calls. See the [walkthrough](docs/walkthrough.md) for the wrong-booking response and week-one rollout.
+Run `npx playwright install chromium` and `npm run browser` with `RELAY_URL` set to a seeded instance to exercise queue filters, selection, analytics, settings, keyboard controls and mobile navigation. For installed Chrome set `BROWSER_CHANNEL=chrome`.
+
+The public demo intentionally allows shared operator access to the synthetic desk. Before real use add authenticated operator roles, tenant-scoped customer links, a retention policy, audit access controls, per-shipment transactional storage, dispatch monitoring, final delivery reconciliation and native-speaker QA. Voice follow-up stays in the browser. It uses speech synthesis for a fixed reminder on supported devices and always displays the text. It does not dial telephone numbers. See the [walkthrough](docs/walkthrough.md) for the wrong-booking response and week-one rollout.

@@ -417,7 +417,11 @@ export function mountRoute(el) {
     const time = reduced.matches ? 0 : t * 0.001;
     dx += (tx - dx) * 0.075;
     dy += (ty - dy) * 0.075;
-    camera.position.set(7 + dx * 0.85, 6.6 + dy * 0.58, 11);
+    camera.position.set(
+      7 + dx * 2.5 + Math.sin(time * 0.48) * 0.32,
+      6.6 + dy * 1.3 + Math.sin(time * 0.62) * 0.1,
+      11,
+    );
     camera.lookAt(aim);
     pin.position.y = 0.285 + Math.sin(time * 2.4) * 0.1;
     rip.scale.setScalar(1 + ((time * 0.61) % 1) * 1.64);
@@ -456,6 +460,13 @@ export function mountRoute(el) {
   const leave = () => {
     tx = ty = 0;
   };
+  function motionChanged() {
+    cancelAnimationFrame(raf);
+    tx = ty = dx = dy = 0;
+    render(0);
+    if (seen && !reduced.matches) raf = requestAnimationFrame(animate);
+  }
+  reduced.addEventListener("change", motionChanged);
   const ro = new ResizeObserver(resize);
   ro.observe(el);
   const io = new IntersectionObserver(([entry]) => {
@@ -470,6 +481,7 @@ export function mountRoute(el) {
   el.appendChild(renderer.domElement);
   return () => {
     cancelAnimationFrame(raf);
+    reduced.removeEventListener("change", motionChanged);
     ro.disconnect();
     io.disconnect();
     el.removeEventListener("pointermove", move);

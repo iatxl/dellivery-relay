@@ -12,13 +12,15 @@
     "train": "node scripts/train.js",
     "format": "prettier --write api lib src scripts test vite.config.js",
     "verify": "npm test && npm run build",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "browser": "node scripts/browser.js"
   },
   "type": "module",
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource-variable/manrope": "^6.0.0",
     "@vercel/blob": "^3.0.1",
+    "@vercel/queue": "^0.12.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

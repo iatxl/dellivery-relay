@@ -158,11 +158,12 @@ export function Status({ s }) {
 export function Busy() {
   return <LoaderCircle className="spin" size={17} />;
 }
-export function Select({ value, onChange, items, label }) {
+export function Select({ value, onChange, items, label, disabled = false }) {
   return (
     <label className="select">
       <select
         aria-label={label}
+        disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -176,7 +177,7 @@ export function Select({ value, onChange, items, label }) {
     </label>
   );
 }
-export function Dialog({ title, close, children }) {
+export function Dialog({ title, close, children, locked = false }) {
   const ref = useRef();
   useEffect(() => {
     const d = ref.current;
@@ -187,15 +188,23 @@ export function Dialog({ title, close, children }) {
     <dialog
       ref={ref}
       aria-label={title}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!locked) close();
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!locked && e.target === ref.current) close();
       }}
     >
       <div className="modal">
         <div className="flex spread">
           <h2>{title}</h2>
-          <button className="icon" aria-label="Close" onClick={close}>
+          <button
+            className="icon"
+            aria-label="Close"
+            disabled={locked}
+            onClick={close}
+          >
             <X />
           </button>
         </div>
@@ -206,7 +215,7 @@ export function Dialog({ title, close, children }) {
 }
 export function ErrorNote({ text, retry }) {
   return text ? (
-    <div className="error">
+    <div className="error" role="alert">
       <AlertCircle size={16} />
       {text}
       {retry && <button onClick={retry}>Retry</button>}
