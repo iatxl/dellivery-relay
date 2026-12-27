@@ -1,0 +1,35 @@
+{
+  "name": "dellivery-relay",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "build": "vite build",
+    "dev": "vite",
+    "eval": "node scripts/eval.js",
+    "poll": "node --env-file=.env.local scripts/poll.js",
+    "seed": "node --env-file=.env.local scripts/demo.js",
+    "train": "node scripts/train.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@vercel/blob": "^3.0.1",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vercel": "^69.10.0",
+    "vite": "^8.4.6"
+  }
+}

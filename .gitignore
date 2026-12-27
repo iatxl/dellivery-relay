@@ -1,0 +1,9 @@
+.private
+.env*
+node_modules
+dist
+.vercel
+.hallmark
+*.log
+.vercel
+.env*
