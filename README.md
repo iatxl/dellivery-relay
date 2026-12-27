@@ -1,6 +1,6 @@
 # Relay | Dellivery NDR Rescue
 
-[Live console](https://dellivery-relay.vercel.app/) · [Discovery note](docs/discovery.md) · [Demo and ops walkthrough](docs/walkthrough.md)
+[Live console](https://dellivery-relay.vercel.app/) · [Architecture](ARCHITECTURE.md) · [Discovery note](docs/discovery.md) · [Demo and ops walkthrough](docs/walkthrough.md)
 
 Relay handles a failed delivery in English, Hindi, Hinglish or Tamil. The customer can correct a slot, supply a missing landmark, switch from COD to a prepaid payment link, decline the order or opt out. The agent asks for confirmation before a commercial action. The desk can pause automation, respond and resume it.
 
